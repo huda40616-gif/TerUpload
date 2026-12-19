@@ -1,0 +1,13 @@
+build/
+app/build/
+.gradle/
+local.properties
+*.keystore
+*.jks
+.debug-keystore-pass
+.env
+.env.*
+!.env.example
+*.apk
+!releases/*.apk
+.DS_Store

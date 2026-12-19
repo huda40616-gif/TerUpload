@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Panah naik dari baki: menyiapkan lalu mengantar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,22 L76,44 L63,44 L63,66 L45,66 L45,44 L32,44 Z" />
+    <path android:fillColor="#F2C14E"
+        android:pathData="M28,72 L80,72 L80,84 L28,84 Z" />
+</vector>
