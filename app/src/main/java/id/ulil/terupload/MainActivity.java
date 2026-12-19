@@ -28,6 +28,7 @@ import android.widget.ProgressBar;
 import android.os.Handler;
 import android.os.Looper;
 
+import id.ulil.terupload.core.FamilyEvent;
 import id.ulil.terupload.core.HistoryStats;
 import id.ulil.terupload.core.Metadata;
 import id.ulil.terupload.core.Pairing;
@@ -66,6 +67,13 @@ import java.util.Map;
  * v1.2.0 hanya merapikan rupanya mengikuti sistem desain bersama keluarga
  * Ter dan tata letak tablet Tab A9+. Kontrak metadata, pencocokan pasangan,
  * dan sifat amannya tidak berubah sedikit pun.
+ *
+ * v1.3.0 menyambungkannya ke kabar langsung keluarga Ter: persiapan yang
+ * tersimpan, antar yang diterima sistem, dan tanda ulil dikabarkan ke
+ * TerIntegrasi lewat satu broadcast Android biasa. Itu kabar, bukan izin
+ * baru dan bukan jaringan — aplikasi ini tetap tanpa Termux, tanpa internet,
+ * dan tanpa penyedia AI, karena ia memang tidak pernah memanggil AI. Yang
+ * dihitung berhasil di sana tetap hanya tanda ulil.
  */
 public class MainActivity extends Activity {
     private static final int PICK_VIDEO = 1, PICK_METADATA = 2, PICK_SUBTITLE = 3, PICK_FOLDER = 4;
@@ -493,7 +501,9 @@ public class MainActivity extends Activity {
         rincian(c, "l2-otomatis", "Dari mana teks otomatisnya?",
                 "Teksnya sudah dibuat AI di TermuxTube atau TerClipper dan tersimpan di "
                         + "metadata.json, jadi TerUpload tidak perlu API key sama sekali — "
-                        + "aplikasi ini memang tidak punya internet.");
+                        + "aplikasi ini memang tidak punya internet dan tidak memanggil AI. "
+                        + "Kalau kamu mau mengganti penyedia atau model AI keluarga Ter, "
+                        + "sakelarnya ada di TerIntegrasi, bukan di sini.");
         c.addView(button(manualMode ? "Sembunyikan bahan manual" : "Atau isi manual sendiri",
                 v -> { manualMode = !manualMode; render(); }, false));
         if (manualMode) {
@@ -838,6 +848,15 @@ public class MainActivity extends Activity {
         c.addView(text("TerUpload berhenti di sini. Ia tidak tahu apakah "
                 + draft.platform.label + " menerima berkasnya; tandai hasilnya di Riwayat "
                 + "sesudah kamu melihatnya sendiri.", 16, LEMBUT, false));
+        rincian(c, "l5-kabar", "Apa yang dikabarkan ke TerIntegrasi?",
+                "Tiga hal saja, sejauh yang TerUpload memang tahu: persiapan yang kamu "
+                        + "simpan, antar yang diterima sistem Android, dan tanda yang kamu "
+                        + "buat sendiri di Riwayat. Dua yang pertama dikabarkan sebagai "
+                        + "pekerjaan yang masih berjalan, jadi pengantaran tidak pernah "
+                        + "terhitung unggahan berhasil di sana. Kabarnya cuma broadcast "
+                        + "kecil antaraplikasi di tablet ini — tanpa internet, tanpa izin "
+                        + "baru, tanpa data akun. Kalau TerIntegrasi belum terpasang, "
+                        + "kabarnya hilang begitu saja dan persiapanmu tidak terganggu.");
     }
 
     private void replaceFirstLine(String title) {
@@ -981,11 +1000,55 @@ public class MainActivity extends Activity {
         syncEdits();
         if (draft == null) return;
         Store.AccountSlot slot = currentSlot();
-        store.addHistory(videoName.isEmpty() ? "(video belum dipilih)" : videoName,
+        Store.HistoryEntry h = store.addHistory(
+                videoName.isEmpty() ? "(video belum dipilih)" : videoName,
                 videoUri == null ? "" : videoUri.toString(), draft.platform,
                 slot == null ? "" : slot.display(),
                 draft.title, draft.sourceUrl, status, note);
+        String known = knownVideoJobId();
+        if (!known.isEmpty()) h.familyJobId = known;
+        // Riwayat ulil disimpan lebih dulu, baru kabarnya. Urutan sebaliknya
+        // berarti broadcast yang bermasalah bisa mengorbankan catatannya.
         save();
+        kirimKabarKeluarga(h, status);
+    }
+
+    /**
+     * Id video keluarga untuk persiapan ini, atau "" bila tidak bisa dipercaya.
+     *
+     * Hanya draf dari metadata yang pasangannya terbukti cocok, atau yang ulil
+     * tegaskan sendiri, yang boleh menyebut id video. Pasangan yang belum
+     * terbukti tidak boleh menempelkan persiapan ini ke perjalanan video lain
+     * di TerIntegrasi; persiapan manual juga tidak punya id video sama sekali.
+     */
+    private String knownVideoJobId() {
+        if (!draftFromMetadata || metadata == null) return "";
+        Pairing.Result r = pair();
+        boolean proven = r != null && r.cocok();
+        String folder = !metadata.folderName.isEmpty() ? metadata.folderName
+                : !videoFolderName.isEmpty() ? videoFolderName : metadataFolderName;
+        return FamilyEvent.videoJobId(metadata.videoId, folder, proven, pairConfirmed);
+    }
+
+    /**
+     * Satu broadcast kecil ke TerIntegrasi, dan tidak ada yang bergantung padanya.
+     *
+     * Paket tujuannya disebut eksplisit, karena broadcast implisit tidak
+     * membangunkan penerima manifest di Android 8 ke atas. TerIntegrasi yang
+     * belum terpasang membuat broadcast ini tidak sampai ke mana pun, dan itu
+     * bukan kesalahan yang perlu dilihat ulil: persiapan, pengantaran, dan
+     * tandanya sudah tersimpan sebelum baris ini jalan. Tidak ada izin baru
+     * yang dibutuhkan untuk mengirim broadcast, dan tidak ada data akun
+     * sensitif yang ikut — label slot di pesannya memang label yang ulil tulis
+     * sendiri untuk log-nya sendiri.
+     */
+    private void kirimKabarKeluarga(Store.HistoryEntry h, Store.Status status) {
+        FamilyEvent.sendQuietly(h, status, (action, pkg, payloadB64) -> {
+            Intent i = new Intent(action);
+            i.setPackage(pkg);
+            i.putExtra(FamilyEvent.EXTRA, payloadB64);
+            sendBroadcast(i);
+        });
     }
 
     private Store.AccountSlot currentSlot() {
@@ -1275,7 +1338,8 @@ public class MainActivity extends Activity {
                             + (h.sourceUrl.isEmpty() ? ""
                                     : (h.note.isEmpty() ? "" : "\n\n") + "Video asli: " + h.sourceUrl));
         c.addView(button("Tandai sudah diunggah", v -> {
-            store.mark(h.id, Store.Status.SUDAH, ""); save(); render();
+            store.mark(h.id, Store.Status.SUDAH, ""); save();
+            kirimKabarKeluarga(h, Store.Status.SUDAH); render();
         }, h.status != Store.Status.SUDAH));
         c.addView(button("Tandai gagal", v -> {
             EditText reason = new EditText(this);
@@ -1290,7 +1354,7 @@ public class MainActivity extends Activity {
                     .setView(reason)
                     .setPositiveButton("Simpan", (d, w) -> {
                         store.mark(h.id, Store.Status.GAGAL, reason.getText().toString());
-                        save(); render();
+                        save(); kirimKabarKeluarga(h, Store.Status.GAGAL); render();
                     })
                     .setNegativeButton("Batal", null).show();
         }, false));

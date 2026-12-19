@@ -1,14 +1,51 @@
-# TerUpload v1.2.0
+# TerUpload v1.3.0
 
 Aplikasi ketiga keluarga Ter. Tugasnya satu: menyiapkan judul, deskripsi, dan
 hashtag, lalu mengantar videonya ke aplikasi resmi. Tombol unggah terakhir
 tetap kamu yang menekan, di aplikasi resminya.
 
-Berkasnya: `TerUpload-v1.2.0-debug.apk`, 82.515 byte, aplikasi terpisah dengan
+Berkasnya: `TerUpload-v1.3.0-debug.apk`, 86.611 byte, aplikasi terpisah dengan
 nama paket `id.ulil.terupload`. Ia tidak menimpa TermuxTube dan tidak butuh
 Termux.
 
-Versi 1.2.0 adalah perubahan rupa dan kerapian, bukan fitur baru besar.
+Versi 1.3.0 menyambungkannya ke kabar langsung keluarga Ter. TerUpload
+mengabarkan tiga hal ke TerIntegrasi lewat satu broadcast Android biasa
+(`id.ulil.terintegrasi.FAMILY_EVENT`, payload v1 kontrak kabar keluarga,
+`job_kind` `upload`): persiapan yang kamu simpan sebagai siap, antar yang
+diterima sistem Android, dan tanda yang kamu buat sendiri di Riwayat. Itu
+kabar, bukan izin baru dan bukan jaringan — mengirim broadcast antaraplikasi
+tidak butuh izin apa pun, jadi aplikasi ini tetap tanpa Termux, tanpa
+internet, tanpa aksesibilitas, dan tanpa kredensial. Ia juga tetap tidak
+memakai penyedia AI bersama, karena ia memang tidak pernah memanggil AI;
+sakelar penyedia dan model AI keluarga Ter ada di TerIntegrasi.
+
+Yang dijaga paling ketat di kabar itu adalah kejujuran statusnya, karena
+jenis pekerjaan `upload` memang ikut persen keberhasilan di TerIntegrasi.
+Persiapan dan pengantaran sama-sama dikabarkan sebagai pekerjaan yang masih
+berjalan, dan kontraknya sendiri yang bilang pekerjaan yang masih berjalan
+tidak masuk penyebut persen — jadi mengantar video tidak pernah terhitung
+unggahan berhasil. Satu-satunya yang bisa mengakhiri pekerjaan itu adalah
+tanda kamu: "sudah diunggah" jadi selesai, "gagal" beserta sebabnya (termasuk
+kalau kamu membatalkannya sendiri; riwayat memang tidak punya status
+pembatalan terpisah) jadi gagal. Persen kemajuannya selalu `null`, karena
+unggahan di aplikasi resmi tidak terukur dari sini. Catatan pemilih bagikan
+juga ikut apa adanya, termasuk pengakuan bahwa TerUpload tidak tahu aplikasi
+mana yang kamu pilih atau apakah kamu membatalkannya.
+
+Id pekerjaannya id video bila pasangan video dan metadata terbukti cocok atau
+kamu tegaskan sendiri, supaya kabarnya bertemu dengan perjalanan video dan
+tandamu di TerIntegrasi pada pekerjaan yang sama. Persiapan manual, pasangan
+yang belum terbukti, dan entri lama memakai id entri riwayatnya sendiri —
+menempelkan kabar ke video yang mungkin bukan videonya lebih buruk daripada
+kabar yang berdiri sendiri. Satu konsekuensi yang perlu kamu tahu: karena
+id-nya per video, video yang sama ke dua platform berbagi satu pekerjaan di
+TerIntegrasi dengan keadaan terakhirnya, dan pesannya yang menyebut platform
+serta slotnya. Itu keputusan kontrak keluarga, bukan yang diputuskan ulang di
+sini. Kalau TerIntegrasi belum terpasang atau broadcast-nya ditolak sistem,
+kabarnya hilang begitu saja: riwayatmu selalu disimpan lebih dulu, jadi
+persiapan dan pengantaran tidak pernah terganggu.
+
+Versi 1.2.0 sebelumnya adalah perubahan rupa dan kerapian, bukan fitur baru besar.
 TerUpload sekarang memakai sistem desain bersama keluarga Ter — hijau sangat
 gelap, kartu kaca, satu gradasi limau ke toska — dan tata letak yang memang
 untuk tablet Tab A9+, bukan tata letak HP yang ditarik lebar. Landscape
@@ -24,17 +61,20 @@ video A tanpa satu pun peringatan.
 
 ## Unduh APK
 
-APK v1.2.0 berukuran 82.515 byte, SHA-256
-`bb58b22054f46743e1f14ef25c6176d8a9e6de6773651ea406d94fa9d2f1be3d`.
-Tanda tangannya sama persis dengan v1.1.0 dan v1.0.0 (sertifikat SHA-256
+APK v1.3.0 berukuran 86.611 byte, SHA-256
+`3210ba49ee1da3f0d7316dd564b9a0d4731f81306c0e7a691d47071153225103`.
+Tanda tangannya sama persis dengan v1.2.0, v1.1.0, dan v1.0.0 (sertifikat SHA-256
 `ef8870b28a6c6769157a738c5ca57d3f32352db59d779f6c2dba61b325c39df5`), jadi
 APK ini bisa menimpa versi lama tanpa uninstall dulu.
 
 Tempatnya di folder `releases/`, tapi berkas APK itu sendiri tidak bisa
 didorong lewat jalur integrasi yang dipakai untuk mengunggah kode ini, karena
 jalur itu hanya menerima berkas teks. Pemilik repo mengunggahnya sendiri lewat
-situs GitHub: **Add file → Upload files**, lalu taruh di `releases/`. Kalau
-folder itu masih kosong saat kamu membaca ini, APK-nya memang belum diunggah;
+situs GitHub: buka folder `releases/`, lalu **Add file → Upload files** dan
+pilih `TerUpload-v1.3.0-debug.apk`. Satu berkas itu saja yang tinggal; kodenya
+sudah lengkap di repo, dan binernya tidak disisipkan ke berkas teks sebagai
+base64 atau potongan. Kalau folder itu masih hanya berisi README-nya saat kamu
+membaca ini, APK-nya memang belum diunggah;
 kamu bisa membangunnya sendiri dari source seperti dijelaskan di bawah.
 Catatan jujur sejak awal: APK ini belum terverifikasi di tablet mana pun;
 yang terbukti baru tes logikanya dan build-nya, seperti dijelaskan di bagian
@@ -136,6 +176,9 @@ Satu video pendek saja, satu platform yang paling kamu kenal:
 4. Di YouTube, tempel judul dan deskripsi dari panel, periksa kredit sumbernya,
    lalu putuskan sendiri mau diunggah atau dibatalkan.
 5. Kembali ke TerUpload dan tandai hasilnya di Riwayat.
+6. Buka TerIntegrasi. Lognya harus memuat persiapan, pengantaran, dan tandamu
+   sebagai satu pekerjaan untuk video itu, dan persennya baru bergerak sesudah
+   tandamu — bukan sesudah pengantarannya.
 
 Yang perlu kamu kabari: apakah pemilih foldernya bisa mencapai folder hasil
 Termux, apakah pasangannya terbukti cocok tanpa kamu paksa, apakah aplikasi
@@ -167,9 +210,15 @@ Gradle terpisah dan tanpa proksi.
 ## Yang belum terverifikasi
 
 Belum ada satu pun yang teruji di tabletmu. Di VM yang terbukti adalah logika
-intinya (83 tes JUnit lolos, termasuk 78 tes v1.1.0 yang tidak berubah),
-APK-nya berhasil dibangun, tanda tangannya sama dengan v1.1.0, dan manifest APK
-final hanya punya satu izin, panel melayang. Tata letak tabletnya juga belum
+intinya (100 tes JUnit lolos, termasuk 83 tes v1.2.0 yang tidak berubah),
+APK-nya berhasil dibangun, tanda tangannya sama dengan v1.2.0, dan manifest APK
+final hanya punya satu izin, panel melayang. Kabar keluarganya juga diuji
+melawan pengurai TerIntegrasi sungguhan di mesin pembangun: kabar siap dan
+antar diterima sebagai pekerjaan berjalan yang belum masuk persen, kabar yang
+sama dikirim ulang tidak menggandakan log, dan tanda sudah diunggah barulah
+menghitungnya serta menyalakan tahap terakhir perjalanan videonya. Yang tetap
+belum terbukti adalah broadcast-nya sendiri di Android sungguhan, termasuk
+saat proses TerIntegrasi sudah dimatikan sistem. Tata letak tabletnya juga belum
 terlihat di layar sungguhan — gambar pratinjau yang menyertai rilis ini adalah
 gambar rancangan, bukan tangkapan layar. Yang menunggu tablet: pemilih folder
 resmi Android untuk folder hasil Termux, perilaku share intent tiap aplikasi
@@ -184,6 +233,6 @@ Tidak ada unggahan otomatis, OAuth unggahan, token bot, cookie sesi, kata sandi
 akun, layanan aksesibilitas, kursor otomatis, pengetikan otomatis di aplikasi
 lain, penghindaran deteksi hak cipta, atau interaksi palsu. TerUpload bahkan
 tidak punya izin internet dan tidak punya skrip Termux — ia tidak menghubungi
-server mana pun, dan perbaikan ini tidak menambahkan keduanya. Bagian AI
-keluarga Ter tetap di TermuxTube dan TerClipper, dengan satu key Gemini dan
-OpenRouter sebagai pilihan sadarmu.
+server mana pun, dan kabar keluarga ini tidak menambahkan keduanya. Bagian AI
+keluarga Ter tetap di TermuxTube dan TerClipper, dengan sakelar penyedia dan
+modelnya di TerIntegrasi.

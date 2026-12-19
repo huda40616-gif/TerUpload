@@ -71,6 +71,14 @@ public final class Store {
         public String title = "", sourceUrl = "", failReason = "";
         /** Sejauh yang benar-benar diketahui, misalnya tujuan intent-nya. */
         public String note = "";
+        /**
+         * Id video keluarga Ter bila pasangan video dan metadata terbukti
+         * (atau ulil menegaskan sendiri); kosong untuk persiapan manual dan
+         * entri lama. Disimpan di sini supaya tanda ulil beberapa hari
+         * kemudian tetap mengabari pekerjaan yang sama, walau metadatanya
+         * sudah tidak terbuka di layar.
+         */
+        public String familyJobId = "";
         public Status status = Status.SIAP;
 
         Map<String, Object> toJson() {
@@ -80,6 +88,7 @@ public final class Store {
             m.put("slot_label", slotLabel); m.put("title", title);
             m.put("source_url", sourceUrl); m.put("status", status.id);
             m.put("fail_reason", failReason); m.put("note", note);
+            m.put("family_job_id", familyJobId);
             return m;
         }
         static HistoryEntry fromJson(Map<String, Object> m) {
@@ -91,6 +100,7 @@ public final class Store {
             h.title = MiniJson.str(m, "title"); h.sourceUrl = MiniJson.str(m, "source_url");
             h.failReason = MiniJson.str(m, "fail_reason");
             h.note = MiniJson.str(m, "note");
+            h.familyJobId = MiniJson.str(m, "family_job_id");
             h.status = Status.byId(MiniJson.str(m, "status"));
             return h;
         }
