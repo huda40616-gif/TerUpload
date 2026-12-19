@@ -5,7 +5,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.os.IBinder;
@@ -41,23 +40,27 @@ public class OverlayService extends Service {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xF20F5C4D);
-        root.setPadding(dp(12), dp(8), dp(12), dp(12));
+        // Kartu kaca keluarga Ter, sedikit lebih pekat karena melayang di
+        // atas aplikasi lain dan teksnya harus tetap terbaca.
+        root.setBackground(DesainTer.bentuk(this, 0xF216241D, DesainTer.TEPI, 24));
+        root.setPadding(dp(18), dp(12), dp(18), dp(18));
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         TextView h = new TextView(this);
         h.setText("TerUpload • " + label + "   (geser di sini)");
-        h.setTextColor(Color.WHITE);
+        h.setTextColor(DesainTer.TEKS);
         h.setTypeface(Typeface.DEFAULT_BOLD);
-        h.setTextSize(14);
+        h.setTextSize(17);
         head.addView(h, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Button close = new Button(this);
         close.setText("×");
-        close.setTextSize(18);
-        close.setTextColor(Color.WHITE);
-        close.setBackgroundColor(Color.TRANSPARENT);
+        close.setTextSize(22);
+        close.setTextColor(DesainTer.TEKS2);
+        close.setMinHeight(dp(56));
+        close.setMinWidth(dp(56));
+        close.setBackground(DesainTer.bentuk(this, DesainTer.CEKUNG, DesainTer.TEPI, 999));
         close.setOnClickListener(v -> stopSelf());
         head.addView(close);
         root.addView(head);
@@ -65,8 +68,9 @@ public class OverlayService extends Service {
         if (!note.isEmpty()) {
             TextView n = new TextView(this);
             n.setText(note);
-            n.setTextColor(0xFFCFE6DE);
-            n.setTextSize(12);
+            n.setTextColor(DesainTer.TEKS2);
+            n.setTextSize(15);
+            n.setLineSpacing(dp(3), 1.08f);
             root.addView(n);
         }
 
@@ -78,7 +82,7 @@ public class OverlayService extends Service {
         root.addView(row);
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                dp(330), WindowManager.LayoutParams.WRAP_CONTENT,
+                dp(400), WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
@@ -121,10 +125,11 @@ public class OverlayService extends Service {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(14);
-        b.setBackgroundColor(0xFFF2C14E);
-        b.setTextColor(0xFF1C1B18);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(50), 1);
+        b.setTextSize(16);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setBackground(DesainTer.gradasi(this, 16));
+        b.setTextColor(DesainTer.LATAR);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(58), 1);
         lp.setMargins(dp(3), dp(8), dp(3), 0);
         b.setLayoutParams(lp);
         b.setOnClickListener(v -> {

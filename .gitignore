@@ -1,13 +1,31 @@
+# Hasil build dan berkas antara
 build/
 app/build/
 .gradle/
+.cxx/
+captures/
+*.apk
+!releases/*.apk
+*.aab
+*.idsig
+*.dex
+*.class
+
+# Mesin dan editor setempat
 local.properties
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*~
+*.tmp
+*.log
+
+# Rahasia tidak pernah masuk repo
 *.keystore
 *.jks
 .debug-keystore-pass
 .env
 .env.*
 !.env.example
-*.apk
-!releases/*.apk
-.DS_Store

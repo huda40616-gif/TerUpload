@@ -22,3 +22,7 @@ Ulil meminta TerUpload punya aksesibilitas seperti Agen HP Ulil, bisa mengetik, 
 ## Catatan v1.1.0
 
 Spesifikasi di atas adalah catatan awalnya. Sejak v1.1.0 jalur utamanya satu folder per video, dan video serta metadata harus terbukti satu pekerjaan sebelum ada yang diantar; pasangan yang tidak terbukti berhenti di layar sampai diperbaiki atau ditegaskan sendiri oleh pengguna. Parser metadata tidak lagi gagal diam-diam, dan status riwayat hanya menyebut sejauh yang benar-benar diketahui. Batasnya tidak berubah: tidak ada skrip Termux, tidak ada izin internet, dan unggahan terakhir selalu pengguna sendiri.
+
+## Catatan v1.2.0
+
+Rupa dan kerapian saja. Sistem desain bersama keluarga Ter (hijau sangat gelap, kartu kaca, gradasi limau ke toska, pil tersegmentasi, cincin persen dari data nyata) dan tata letak tablet Tab A9+: rel kiri plus kolom-kolom di landscape, navigasi bawah mengambang di portrait, kartu pasangan terpasang tetap, lima langkah yang kepala dan ringkas keadaannya selalu terlihat. Persen riwayat hanya dari entri yang berakhir — ditandai sudah diunggah oleh pengguna, atau gagal; "antar terkirim" tidak masuk penyebut dan tidak pernah disebut berhasil, dan tanpa data cincinnya mengaku belum ada data. Kontrak metadata, pencocokan pasangan, dan batas amannya tidak berubah.

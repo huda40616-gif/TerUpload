@@ -1,25 +1,34 @@
-# TerUpload v1.1.0
+# TerUpload v1.2.0
 
 Aplikasi ketiga keluarga Ter. Tugasnya satu: menyiapkan judul, deskripsi, dan
 hashtag, lalu mengantar videonya ke aplikasi resmi. Tombol unggah terakhir
 tetap kamu yang menekan, di aplikasi resminya.
 
-Berkasnya: `TerUpload-v1.1.0-debug.apk`, 70.227 byte, aplikasi terpisah dengan
+Berkasnya: `TerUpload-v1.2.0-debug.apk`, 82.515 byte, aplikasi terpisah dengan
 nama paket `id.ulil.terupload`. Ia tidak menimpa TermuxTube dan tidak butuh
 Termux.
 
-Versi 1.1.0 adalah perbaikan, bukan fitur baru besar. Yang paling penting:
-TerUpload sekarang mengenal satu folder per video, dan video serta metadata
-harus terbukti satu pekerjaan sebelum ada yang diantar. Sebelumnya video B
-bisa terantar dengan judul dan kredit sumber video A tanpa satu pun peringatan.
+Versi 1.2.0 adalah perubahan rupa dan kerapian, bukan fitur baru besar.
+TerUpload sekarang memakai sistem desain bersama keluarga Ter — hijau sangat
+gelap, kartu kaca, satu gradasi limau ke toska — dan tata letak yang memang
+untuk tablet Tab A9+, bukan tata letak HP yang ditarik lebar. Landscape
+memakai rel navigasi kiri plus kolom-kolom; portrait memakai navigasi bawah
+mengambang. Kontrak metadata, pencocokan pasangan, dan sifat amannya tidak
+berubah sedikit pun: tetap tanpa internet, tanpa Termux, tanpa aksesibilitas,
+tanpa kredensial.
+
+Yang paling penting dari v1.1.0 tetap berlaku: TerUpload mengenal satu folder
+per video, dan video serta metadata harus terbukti satu pekerjaan sebelum ada
+yang diantar. Sebelumnya video B bisa terantar dengan judul dan kredit sumber
+video A tanpa satu pun peringatan.
 
 ## Unduh APK
 
-APK v1.1.0 berukuran 70.227 byte, SHA-256
-`e2498d32cc957ee5fea4e3916256bc767db68e92a2134d4669bedb56af5ffefb`.
-Tanda tangannya sama persis dengan v1.0.0 (sertifikat SHA-256
+APK v1.2.0 berukuran 82.515 byte, SHA-256
+`bb58b22054f46743e1f14ef25c6176d8a9e6de6773651ea406d94fa9d2f1be3d`.
+Tanda tangannya sama persis dengan v1.1.0 dan v1.0.0 (sertifikat SHA-256
 `ef8870b28a6c6769157a738c5ca57d3f32352db59d779f6c2dba61b325c39df5`), jadi
-APK ini bisa menimpa v1.0.0 tanpa uninstall dulu.
+APK ini bisa menimpa versi lama tanpa uninstall dulu.
 
 Tempatnya di folder `releases/`, tapi berkas APK itu sendiri tidak bisa
 didorong lewat jalur integrasi yang dipakai untuk mengunggah kode ini, karena
@@ -43,7 +52,14 @@ hasil build ulang itu mungkin tidak bisa menimpa APK ini tanpa uninstall dulu.
 
 ## Cara pakai
 
-Di tab **Siapkan**, ikuti nomornya:
+Di layar **Siapkan**, ikuti nomornya. Di landscape langkah 1–3 tinggal di
+kolom kiri, sedangkan isian teks dan pengantaran di kolom kanan; tiap kolom
+tergulir sendiri. Kepala kelima langkahnya selalu terlihat beserta ringkas
+keadaannya, dan langkah yang sedang kamu kerjakan terbuka sendiri —
+penjelasan panjangnya di balik ketukan, bukan menghalangi langkahnya. Kartu
+pasangan video dan metadata terpasang tetap di atas dan tidak ikut tergulir,
+jadi putusannya selalu terlihat selagi kamu mengedit. Memutar tablet tidak
+lagi menghapus persiapan yang sedang jalan.
 
 1. **Pilih folder hasil videonya.** Ini jalur yang disarankan. TerUpload
    mengambil video, metadata, dan subtitle-nya dari folder yang sama lewat
@@ -65,7 +81,7 @@ Di tab **Siapkan**, ikuti nomornya:
      Tombol kata kunci membaca SRT, VTT, dan ASS/SSA dengan benar — kepala gaya
      ASS tidak lagi ikut terhitung sebagai dialog.
 
-   Di bawahnya ada kartu **Pasangan video dan metadata**. Putusannya salah satu
+   Kartu **Pasangan video dan metadata** terpasang tetap di atas layar. Putusannya salah satu
    dari tiga: terbukti satu pekerjaan, kelihatannya bukan pasangan, atau tidak
    bisa dibuktikan. Dua putusan terakhir menghalangi pengantaran sampai kamu
    memperbaikinya atau menegaskan sendiri bahwa kamu sudah memeriksa keduanya.
@@ -84,18 +100,23 @@ Di tab **Siapkan**, ikuti nomornya:
    mengantar: aplikasi media sosial kemungkinan besar menolak MKV, apalagi MKV
    softsub, sedangkan MP4 jauh lebih aman.
 
-Tab **Akun** menyimpan sampai lima slot per platform: label, nama akun untuk
+Layar **Akun** menyimpan sampai lima slot per platform: label, nama akun untuk
 diingat, penutup deskripsi, dan hashtag bawaannya. Tidak ada kata sandi, token,
 atau cookie di sana, karena TerUpload memang tidak pernah masuk ke akun mana pun.
 
-Tab **Riset** membuka halaman pencarian resmi tiap platform dan menyimpan catatan
+Layar **Riset** membuka halaman pencarian resmi tiap platform dan menyimpan catatan
 risetmu; catatan bisa langsung dipakai sebagai bahan manual.
 
-Tab **Riwayat** mencatat persiapanmu, sejauh yang benar-benar diketahui.
+Layar **Riwayat** mencatat persiapanmu, sejauh yang benar-benar diketahui.
 "Antar terkirim ke sistem — belum terbukti diterima aplikasi tujuan" artinya
 Android menerima kirimannya; aplikasi tujuan tidak pernah melapor balik apakah
 ia membuka atau menerima berkasnya. "Sudah diunggah" hanya muncul kalau kamu
-yang menandainya, dan kegagalan bisa dicatat beserta sebabnya.
+yang menandainya, dan kegagalan bisa dicatat beserta sebabnya. Cincin persen
+di atas riwayat dihitung hanya dari entri yang berakhir — kamu tandai sudah
+diunggah, atau gagal — dan pecahannya selalu ikut tampil, misalnya "7 dari 8
+yang berakhir". "Antar terkirim" tidak masuk hitungan dan tidak pernah disebut
+berhasil; kalau belum ada yang berakhir, cincinnya mengaku "belum ada data",
+bukan 0%.
 
 Proses yang agak lama — membaca folder, membaca metadata, membaca subtitle,
 menyusun teks, memeriksa video sebelum diantar — menampilkan loading dengan
@@ -146,12 +167,16 @@ Gradle terpisah dan tanpa proksi.
 ## Yang belum terverifikasi
 
 Belum ada satu pun yang teruji di tabletmu. Di VM yang terbukti adalah logika
-intinya (78 tes JUnit lolos, termasuk 26 tes lama), APK-nya berhasil dibangun,
-tanda tangannya sama dengan v1.0.0, dan manifest APK final hanya punya satu
-izin, panel melayang. Yang menunggu tablet: pemilih folder resmi Android untuk
-folder hasil Termux, perilaku share intent tiap aplikasi resmi (tiap platform
-beda-beda dan sering berubah), panel melayang di atas aplikasi lain, dan apakah
-aplikasi tujuan menerima format video hasil TermuxTube.
+intinya (83 tes JUnit lolos, termasuk 78 tes v1.1.0 yang tidak berubah),
+APK-nya berhasil dibangun, tanda tangannya sama dengan v1.1.0, dan manifest APK
+final hanya punya satu izin, panel melayang. Tata letak tabletnya juga belum
+terlihat di layar sungguhan — gambar pratinjau yang menyertai rilis ini adalah
+gambar rancangan, bukan tangkapan layar. Yang menunggu tablet: pemilih folder
+resmi Android untuk folder hasil Termux, perilaku share intent tiap aplikasi
+resmi (tiap platform beda-beda dan sering berubah), panel melayang di atas
+aplikasi lain, apakah aplikasi tujuan menerima format video hasil TermuxTube,
+dan apakah kolom-kolom landscape serta navigasi bawah portrait enak dipakai
+di Tab A9+.
 
 ## Batas yang dipegang
 

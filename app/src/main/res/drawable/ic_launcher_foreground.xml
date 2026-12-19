@@ -1,10 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Panah naik dari baki: menyiapkan lalu mengantar. -->
+<!-- Ikon keluarga Ter: kotak membulat hijau gelap #0B1F16 (latarnya di
+     colors.xml), "T" bergradasi limau #C6F432 ke toska #2DD4C4 di tengah,
+     cincin tipis toska mengelilinginya. Pembeda TerUpload hanya panah naik
+     kecil di kanan bawah; aplikasi lain memakai dasar yang sama persis.
+     VectorDrawable bawaan tidak punya gradasi, jadi "T"-nya disusun dari
+     irisan tegak yang warnanya diinterpolasi — hasilnya gradasi yang sama,
+     tanpa berkas biner. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M54,22 L76,44 L63,44 L63,66 L45,66 L45,44 L32,44 Z" />
-    <path android:fillColor="#F2C14E"
-        android:pathData="M28,72 L80,72 L80,84 L28,84 Z" />
+    <path android:strokeColor="#2DD4C4" android:strokeWidth="2" android:fillColor="#00000000"
+        android:pathData="M54,27 m-27,0 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0" />
+    <path android:fillColor="#C4F434" android:pathData="M37.00,35.5 L38.11,35.5 L38.11,43 L37.00,43 Z" />
+    <path android:fillColor="#BFF239" android:pathData="M38.06,35.5 L39.17,35.5 L39.17,43 L38.06,43 Z" />
+    <path android:fillColor="#BAF23D" android:pathData="M39.12,35.5 L40.24,35.5 L40.24,43 L39.12,43 Z" />
+    <path android:fillColor="#B5F042" android:pathData="M40.19,35.5 L41.30,35.5 L41.30,43 L40.19,43 Z" />
+    <path android:fillColor="#B0F047" android:pathData="M41.25,35.5 L42.36,35.5 L42.36,43 L41.25,43 Z" />
+    <path android:fillColor="#ACEE4B" android:pathData="M42.31,35.5 L43.42,35.5 L43.42,43 L42.31,43 Z" />
+    <path android:fillColor="#A7EE50" android:pathData="M43.38,35.5 L44.49,35.5 L44.49,43 L43.38,43 Z" />
+    <path android:fillColor="#A2EC54" android:pathData="M44.44,35.5 L45.55,35.5 L45.55,43 L44.44,43 Z" />
+    <path android:fillColor="#9DEC59" android:pathData="M45.50,35.5 L46.61,35.5 L46.61,43 L45.50,43 Z" />
+    <path android:fillColor="#99EA5D" android:pathData="M46.56,35.5 L47.67,35.5 L47.67,43 L46.56,43 Z" />
+    <path android:fillColor="#94EA62" android:pathData="M47.62,35.5 L48.74,35.5 L48.74,43 L47.62,43 Z" />
+    <path android:fillColor="#8FE866" android:pathData="M48.69,35.5 L49.80,35.5 L49.80,43 L48.69,43 Z" />
+    <path android:fillColor="#8AE86B" android:pathData="M49.75,35.5 L50.86,35.5 L50.86,43 L49.75,43 Z" />
+    <path android:fillColor="#8AE86B" android:pathData="M50.20,43 L50.86,43 L50.86,72 L50.20,72 Z" />
+    <path android:fillColor="#85E670" android:pathData="M50.81,35.5 L51.92,35.5 L51.92,43 L50.81,43 Z" />
+    <path android:fillColor="#85E670" android:pathData="M50.81,43 L51.92,43 L51.92,72 L50.81,72 Z" />
+    <path android:fillColor="#81E674" android:pathData="M51.88,35.5 L52.99,35.5 L52.99,43 L51.88,43 Z" />
+    <path android:fillColor="#81E674" android:pathData="M51.88,43 L52.99,43 L52.99,72 L51.88,72 Z" />
+    <path android:fillColor="#7CE479" android:pathData="M52.94,35.5 L54.05,35.5 L54.05,43 L52.94,43 Z" />
+    <path android:fillColor="#7CE479" android:pathData="M52.94,43 L54.05,43 L54.05,72 L52.94,72 Z" />
+    <path android:fillColor="#77E47D" android:pathData="M54.00,35.5 L55.11,35.5 L55.11,43 L54.00,43 Z" />
+    <path android:fillColor="#77E47D" android:pathData="M54.00,43 L55.11,43 L55.11,72 L54.00,72 Z" />
+    <path android:fillColor="#72E282" android:pathData="M55.06,35.5 L56.17,35.5 L56.17,43 L55.06,43 Z" />
+    <path android:fillColor="#72E282" android:pathData="M55.06,43 L56.17,43 L56.17,72 L55.06,72 Z" />
+    <path android:fillColor="#6EE286" android:pathData="M56.12,35.5 L57.24,35.5 L57.24,43 L56.12,43 Z" />
+    <path android:fillColor="#6EE286" android:pathData="M56.12,43 L57.24,43 L57.24,72 L56.12,72 Z" />
+    <path android:fillColor="#69E08B" android:pathData="M57.19,35.5 L58.30,35.5 L58.30,43 L57.19,43 Z" />
+    <path android:fillColor="#69E08B" android:pathData="M57.19,43 L57.80,43 L57.80,72 L57.19,72 Z" />
+    <path android:fillColor="#64E090" android:pathData="M58.25,35.5 L59.36,35.5 L59.36,43 L58.25,43 Z" />
+    <path android:fillColor="#5FDE94" android:pathData="M59.31,35.5 L60.42,35.5 L60.42,43 L59.31,43 Z" />
+    <path android:fillColor="#5ADE99" android:pathData="M60.38,35.5 L61.49,35.5 L61.49,43 L60.38,43 Z" />
+    <path android:fillColor="#56DC9D" android:pathData="M61.44,35.5 L62.55,35.5 L62.55,43 L61.44,43 Z" />
+    <path android:fillColor="#51DCA2" android:pathData="M62.50,35.5 L63.61,35.5 L63.61,43 L62.50,43 Z" />
+    <path android:fillColor="#4CDAA6" android:pathData="M63.56,35.5 L64.67,35.5 L64.67,43 L63.56,43 Z" />
+    <path android:fillColor="#47DAAB" android:pathData="M64.62,35.5 L65.74,35.5 L65.74,43 L64.62,43 Z" />
+    <path android:fillColor="#43D8AF" android:pathData="M65.69,35.5 L66.80,35.5 L66.80,43 L65.69,43 Z" />
+    <path android:fillColor="#3ED8B4" android:pathData="M66.75,35.5 L67.86,35.5 L67.86,43 L66.75,43 Z" />
+    <path android:fillColor="#39D6B9" android:pathData="M67.81,35.5 L68.92,35.5 L68.92,43 L67.81,43 Z" />
+    <path android:fillColor="#34D6BD" android:pathData="M68.88,35.5 L69.99,35.5 L69.99,43 L68.88,43 Z" />
+    <path android:fillColor="#2FD4C2" android:pathData="M69.94,35.5 L71.05,35.5 L71.05,43 L69.94,43 Z" />
+    <!-- Panah naik, pembeda TerUpload -->
+    <path android:fillColor="#C6F432"
+        android:pathData="M72,72 m-10.5,0 a10.5,10.5 0 1,0 21,0 a10.5,10.5 0 1,0 -21,0" />
+    <path android:fillColor="#07130E"
+        android:pathData="M72,65.8 L77.6,71.8 L74.2,71.8 L74.2,78.2 L69.8,78.2 L69.8,71.8 L66.4,71.8 Z" />
 </vector>

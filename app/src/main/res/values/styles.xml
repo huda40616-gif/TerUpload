@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sistem desain bersama keluarga Ter: hijau sangat gelap, satu aksen
+     toska untuk kontrol bawaan Android. Nilai lengkapnya di DesainTer.java. -->
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FAF7F2</item>
-        <item name="android:statusBarColor">#0F5C4D</item>
-        <item name="android:colorAccent">#0F5C4D</item>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#07130E</item>
+        <item name="android:statusBarColor">#07130E</item>
+        <item name="android:navigationBarColor">#07130E</item>
+        <item name="android:colorAccent">#2DD4C4</item>
+        <item name="android:colorBackground">#07130E</item>
+        <item name="android:textColorPrimary">#F2F7F3</item>
+        <item name="android:textColorSecondary">#A8BDB0</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
