@@ -6,8 +6,9 @@
          jalan penuh lewat lembar langkah di layarnya sendiri.
          Tidak ada layanan aksesibilitas, tidak ada izin internet (aplikasi
          ini tidak menghubungi server mana pun), tidak ada izin baca semua
-         berkas: video dan metadata dipilih pengguna sendiri lewat pemilih
-         berkas Android. -->
+         berkas: folder hasil, video, dan metadata dipilih pengguna sendiri
+         lewat pemilih berkas dan pemilih folder resmi Android, yang hanya
+         memberi izin baca untuk pilihan itu. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Supaya TerUpload tahu aplikasi resmi mana yang memang terpasang,

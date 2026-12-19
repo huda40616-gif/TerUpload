@@ -50,7 +50,10 @@ public final class Store {
 
     public enum Status {
         SIAP("siap", "Siap"),
-        DIBUKA("dibuka", "Dibuka di aplikasi tujuan"),
+        // Id tersimpannya tetap "dibuka" supaya riwayat lama tetap terbaca;
+        // labelnya yang diperbaiki, karena entri lama pun sebenarnya hanya
+        // pernah membuktikan intent-nya terkirim.
+        DIBUKA("dibuka", "Antar terkirim ke sistem — belum terbukti diterima aplikasi tujuan"),
         SUDAH("sudah", "Sudah diunggah (kata kamu)"),
         GAGAL("gagal", "Gagal");
         public final String id, label;
@@ -66,6 +69,8 @@ public final class Store {
         public long ts = System.currentTimeMillis();
         public String videoName = "", videoUri = "", platformId = "", slotLabel = "";
         public String title = "", sourceUrl = "", failReason = "";
+        /** Sejauh yang benar-benar diketahui, misalnya tujuan intent-nya. */
+        public String note = "";
         public Status status = Status.SIAP;
 
         Map<String, Object> toJson() {
@@ -74,7 +79,7 @@ public final class Store {
             m.put("video_uri", videoUri); m.put("platform", platformId);
             m.put("slot_label", slotLabel); m.put("title", title);
             m.put("source_url", sourceUrl); m.put("status", status.id);
-            m.put("fail_reason", failReason);
+            m.put("fail_reason", failReason); m.put("note", note);
             return m;
         }
         static HistoryEntry fromJson(Map<String, Object> m) {
@@ -85,6 +90,7 @@ public final class Store {
             h.platformId = MiniJson.str(m, "platform"); h.slotLabel = MiniJson.str(m, "slot_label");
             h.title = MiniJson.str(m, "title"); h.sourceUrl = MiniJson.str(m, "source_url");
             h.failReason = MiniJson.str(m, "fail_reason");
+            h.note = MiniJson.str(m, "note");
             h.status = Status.byId(MiniJson.str(m, "status"));
             return h;
         }
@@ -144,6 +150,11 @@ public final class Store {
 
     public HistoryEntry addHistory(String videoName, String videoUri, Platform p, String slotLabel,
                                    String title, String sourceUrl, Status status) {
+        return addHistory(videoName, videoUri, p, slotLabel, title, sourceUrl, status, "");
+    }
+
+    public HistoryEntry addHistory(String videoName, String videoUri, Platform p, String slotLabel,
+                                   String title, String sourceUrl, Status status, String note) {
         // Persiapan yang sama tidak digandakan: video + platform + slot yang
         // masih "siap"/"dibuka" diperbarui, bukan ditumpuk.
         for (HistoryEntry h : history) {
@@ -152,6 +163,7 @@ public final class Store {
                     && (h.status == Status.SIAP || h.status == Status.DIBUKA)) {
                 h.ts = System.currentTimeMillis(); h.title = title;
                 h.videoName = videoName; h.sourceUrl = sourceUrl;
+                if (note != null && !note.isEmpty()) h.note = note;
                 if (status == Status.DIBUKA) h.status = Status.DIBUKA;
                 return h;
             }
@@ -159,6 +171,7 @@ public final class Store {
         HistoryEntry h = new HistoryEntry();
         h.videoName = videoName; h.videoUri = videoUri; h.platformId = p.id;
         h.slotLabel = slotLabel; h.title = title; h.sourceUrl = sourceUrl; h.status = status;
+        h.note = note == null ? "" : note;
         history.add(0, h);
         return h;
     }

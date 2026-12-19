@@ -19,7 +19,7 @@ sed 's|<manifest |<manifest package="id.ulil.terupload" |' \
 "$BT/aapt2" link -o build/manual/base.apk -I "$ANDROID_JAR" \
   --manifest build/manual/AndroidManifest.xml \
   --java build/manual/gen \
-  --version-code 1 --version-name 1.0.0 \
+  --version-code 2 --version-name 1.1.0 \
   --min-sdk-version 26 --target-sdk-version 35 \
   build/manual/res.zip
 find app/src/main/java build/manual/gen -name '*.java' > build/manual/sources.txt
@@ -46,5 +46,5 @@ fi
 mkdir -p ~/workspace/your_files
 "$BT/apksigner" sign --ks terupload-debug.keystore --ks-pass "pass:$KS_PASS" \
   --key-pass "pass:$KS_PASS" \
-  --out ~/workspace/your_files/TerUpload-v1.0.0-debug.apk build/manual/aligned.apk
+  --out ~/workspace/your_files/TerUpload-v1.1.0-debug.apk build/manual/aligned.apk
 echo BUILD_OK

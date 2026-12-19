@@ -22,6 +22,10 @@ public final class MiniJson {
     private MiniJson(String s) { this.s = s == null ? "" : s; }
 
     public static Object parse(String text) {
+        // BOM UTF-8 (\uFEFF) diterima dengan dibuang: sebagian penulis berkas
+        // di Windows/Android menambahkan tanda itu di depan JSON yang sah,
+        // dan menolak seluruh metadata karenanya tidak menolong siapa pun.
+        if (text != null && text.startsWith("\uFEFF")) text = text.substring(1);
         MiniJson p = new MiniJson(text);
         p.ws();
         Object v = p.value();
@@ -54,6 +58,11 @@ public final class MiniJson {
         if (s.startsWith("true", i)) { i += 4; return Boolean.TRUE; }
         if (s.startsWith("false", i)) { i += 5; return Boolean.FALSE; }
         if (s.startsWith("null", i)) { i += 4; return null; }
+        // json.dump Python bisa menulis NaN/Infinity walau keduanya bukan
+        // JSON yang sah. Tolak dengan sebab yang jelas supaya penulisnya
+        // diperbaiki (allow_nan=False), bukan dibaca sebagai angka karangan.
+        if (s.startsWith("NaN", i) || s.startsWith("Infinity", i) || s.startsWith("-Infinity", i))
+            throw err("NaN/Infinity bukan JSON yang sah; berkas ini perlu ditulis ulang aplikasi pembuatnya");
         return number();
     }
 
@@ -145,6 +154,8 @@ public final class MiniJson {
         if (v instanceof Boolean || v instanceof Long || v instanceof Integer) { b.append(v); return; }
         if (v instanceof Number) {
             double x = ((Number) v).doubleValue();
+            if (Double.isNaN(x) || Double.isInfinite(x))
+                throw new IllegalArgumentException("NaN/Infinity tidak bisa ditulis sebagai JSON yang sah");
             if (x == Math.rint(x) && Math.abs(x) < 1e15) b.append((long) x); else b.append(x);
             return;
         }
@@ -194,6 +205,10 @@ public final class MiniJson {
     }
 
     // ---- pembaca aman ----
+    // Hanya untuk catatan lokal TerUpload sendiri (Store), yang bentuknya
+    // ditulis aplikasi ini juga. Berkas dari aplikasi lain, seperti
+    // metadata.json, tidak boleh lewat sini: tipe yang salah di sana harus
+    // jadi peringatan yang terlihat, dan Metadata memeriksanya sendiri.
 
     public static String str(Map<String, Object> m, String k) {
         Object v = m == null ? null : m.get(k);

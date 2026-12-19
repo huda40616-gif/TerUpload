@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -30,9 +31,12 @@ import android.os.Handler;
 import android.os.Looper;
 
 import id.ulil.terupload.core.Metadata;
+import id.ulil.terupload.core.Pairing;
 import id.ulil.terupload.core.Platform;
+import id.ulil.terupload.core.ResultFolder;
 import id.ulil.terupload.core.Store;
 import id.ulil.terupload.core.TextComposer;
+import id.ulil.terupload.core.VideoFormat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -43,17 +47,24 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * TerUpload v1: menyiapkan teks unggahan lalu mengantar video ke aplikasi
+ * TerUpload: menyiapkan teks unggahan lalu mengantar video ke aplikasi
  * resmi. Tombol unggah terakhir selalu ditekan pengguna sendiri di aplikasi
  * resmi itu — di sini tidak ada login, tidak ada unggahan otomatis, dan
  * tidak ada kursor yang bergerak di aplikasi lain.
+ *
+ * Sejak v1.1 jalur utamanya satu folder per video, dan video serta metadata
+ * harus terbukti satu pekerjaan sebelum ada yang diantar. Kredit sumber
+ * video lain yang menempel di video ini adalah kesalahan serius, jadi
+ * pasangan yang tidak terbukti berhenti di layar, bukan di aplikasi tujuan.
  */
 public class MainActivity extends Activity {
-    private static final int PICK_VIDEO = 1, PICK_METADATA = 2, PICK_SUBTITLE = 3;
+    private static final int PICK_VIDEO = 1, PICK_METADATA = 2, PICK_SUBTITLE = 3, PICK_FOLDER = 4;
     private static final int HIJAU = 0xFF0F5C4D, KUNING = 0xFFF2C14E, TEKS = 0xFF1C1B18;
     private static final int LEMBUT = 0xFF5B564C, KARTU = 0xFFFFFFFF, GARIS = 0xFFE3DCD0;
 
@@ -63,8 +74,19 @@ public class MainActivity extends Activity {
     // keadaan persiapan yang sedang dikerjakan
     private Uri videoUri;
     private String videoName = "";
+    /** Folder asal video bila pemilih berkas Android memberitahukannya. */
+    private String videoFolderName = "";
+    /** Benar hanya bila video dan metadata diambil dari satu folder hasil. */
+    private boolean videoFromFolder = false;
+    private int videosInFolder = -1;
     private Metadata metadata;
     private String metadataName = "";
+    private String metadataFolderName = "";
+    /** Penegasan sadar pengguna untuk pasangan yang tidak terbukti cocok. */
+    private boolean pairConfirmed = false;
+    private boolean draftFromMetadata = false;
+    private Uri folderSubtitleUri;
+    private String folderSubtitleName = "";
     private String subtitleKeywords = "";
     private Platform platform = Platform.YOUTUBE;
     private String slotId = "";
@@ -97,10 +119,64 @@ public class MainActivity extends Activity {
                 ? i.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class)
                 : i.getParcelableExtra(Intent.EXTRA_STREAM);
         if (u == null) return false;
-        videoUri = u;
-        videoName = displayName(u);
-        toast("Video diterima: " + videoName);
+        String note = adoptVideo(u, displayName(u), parentFolderName(u));
+        lastStatusOk = true;
+        lastStatus = "Video diterima: " + videoName + note;
+        toast(lastStatus);
         return true;
+    }
+
+    /**
+     * Pasang video yang baru dipilih sendiri, dan kosongkan yang lama.
+     *
+     * Metadata dan draf lama hanya bertahan bila pasangan barunya terbukti
+     * cocok. "Belum terbukti" ikut dikosongkan, bukan cuma yang terbukti
+     * salah: teks video sebelumnya yang diam-diam bertahan persis cara kredit
+     * sumber yang salah sampai terunggah.
+     *
+     * @return kalimat untuk ditambahkan ke pesan status, boleh kosong.
+     */
+    private String adoptVideo(Uri u, String name, String folderName) {
+        boolean sama = u.equals(videoUri);
+        boolean adaVideoLama = videoUri != null;
+        videoUri = u;
+        videoName = name;
+        videoFolderName = folderName == null ? "" : folderName;
+        videoFromFolder = false;
+        videosInFolder = -1;
+        if (sama) return "";
+        pairConfirmed = false;
+        folderSubtitleUri = null;
+        folderSubtitleName = "";
+        Pairing.Result r = pair();
+        if (Pairing.oldWorkSurvives(adaVideoLama, r)) {
+            if (metadata != null && adaVideoLama)
+                return " Metadata dan draf lama dipertahankan, karena pasangan barunya "
+                        + "terbukti cocok.";
+            return r == null ? "" : " " + r.headline();
+        }
+        boolean adaMetadata = metadata != null;
+        boolean adaDraf = draft != null;
+        metadata = null;
+        metadataName = "";
+        metadataFolderName = "";
+        draft = null;
+        draftFromMetadata = false;
+        subtitleKeywords = "";
+        if (adaMetadata)
+            return " Metadata dan draf lama kukosongkan, karena pasangannya dengan video "
+                    + "ini tidak terbukti cocok. Pilih folder hasil video ini, atau impor "
+                    + "metadata videonya sendiri.";
+        return adaDraf ? " Draf lama kukosongkan supaya teks video sebelumnya tidak "
+                + "menempel ke video ini." : "";
+    }
+
+    /** Putusan pasangan yang sedang dipilih, atau null bila belum lengkap. */
+    private Pairing.Result pair() {
+        if (metadata == null || videoUri == null) return null;
+        return Pairing.check(metadata,
+                new Pairing.Video(videoName, videoFolderName, videoFromFolder, videosInFolder),
+                metadataFolderName);
     }
 
     // ------------------------------------------------------------------ //
@@ -170,10 +246,21 @@ public class MainActivity extends Activity {
             body.addView(st);
         }
         LinearLayout c1 = card(body, "1. Videonya");
+        c1.addView(text("Cara paling aman adalah memilih folder hasil videonya: TerUpload "
+                + "mengambil video, metadata, dan subtitle-nya dari folder yang sama, lalu "
+                + "membuktikan semuanya satu pekerjaan. Berkas satu-satu tetap bisa, tapi "
+                + "pasangannya lebih sering tidak bisa dibuktikan.", 14, LEMBUT, false));
         c1.addView(text(videoUri == null
                 ? "Belum ada video dipilih. Video juga bisa dibagikan ke TerUpload dari TermuxTube, TerClipper, atau pengelola berkas."
                 : videoName, 16, TEKS, videoUri != null));
-        c1.addView(button("Pilih video", v -> pick(new String[]{"video/*"}, PICK_VIDEO), true));
+        if (videoUri != null && !videoFolderName.isEmpty())
+            c1.addView(text("Folder: " + videoFolderName, 14, LEMBUT, false));
+        if (videoUri != null) {
+            String format = VideoFormat.deliveryWarning(videoName);
+            if (!format.isEmpty()) c1.addView(warningBox(format, false));
+        }
+        c1.addView(button("Pilih folder hasil (disarankan)", v -> pickFolder(), true));
+        c1.addView(button("Pilih video saja", v -> pick(new String[]{"video/*"}, PICK_VIDEO), false));
 
         LinearLayout c2 = card(body, "2. Bahan teksnya");
         c2.addView(text("Otomatis: pakai metadata.json hasil TermuxTube atau TerClipper — teksnya sudah dibuat AI di sana, jadi TerUpload tidak perlu API key sama sekali.",
@@ -182,10 +269,20 @@ public class MainActivity extends Activity {
             c2.addView(text(metadataName, 16, TEKS, true));
             String s = metadata.summaryLine();
             if (!s.isEmpty()) c2.addView(text(s, 14, LEMBUT, false));
-            if (!metadata.warning.isEmpty()) c2.addView(text(metadata.warning, 14, 0xFF9A5B00, false));
+            if (!metadataFolderName.isEmpty())
+                c2.addView(text("Folder: " + metadataFolderName, 14, LEMBUT, false));
+            // Kredit yang hilang menonjol sendiri; sisanya tetap terlihat,
+            // karena tipe kolom yang salah tidak boleh hilang diam-diam.
+            if (!metadata.creditWarning.isEmpty())
+                c2.addView(warningBox(metadata.creditWarning, true));
+            for (String w : metadata.warnings)
+                if (!w.equals(metadata.creditWarning)) c2.addView(warningBox(w, false));
         }
-        c2.addView(button("Impor metadata.json", v -> pick(new String[]{"application/json", "text/*", "*/*"}, PICK_METADATA), true));
-        c2.addView(button("Baca subtitle untuk kata kunci", v -> pick(new String[]{"*/*"}, PICK_SUBTITLE), false));
+        c2.addView(button("Impor metadata.json saja", v -> pick(new String[]{"application/json", "text/*", "*/*"}, PICK_METADATA), metadata == null));
+        if (folderSubtitleUri != null)
+            c2.addView(button("Baca kata kunci dari subtitle folder ini (" + folderSubtitleName + ")",
+                    v -> readSubtitle(folderSubtitleUri), false));
+        c2.addView(button("Baca subtitle lain untuk kata kunci", v -> pick(new String[]{"*/*"}, PICK_SUBTITLE), false));
         if (!subtitleKeywords.isEmpty())
             c2.addView(text("Kata yang sering muncul di dialog: " + subtitleKeywords, 14, LEMBUT, false));
         c2.addView(button(manualMode ? "Sembunyikan bahan manual" : "Atau isi manual sendiri",
@@ -199,6 +296,8 @@ public class MainActivity extends Activity {
             etNotes = field(c2, "Catatanmu", manualNotes, 4);
             etSource = field(c2, "URL video asli untuk kredit sumber", manualSource, 1);
         }
+
+        if (metadata != null) screenPairing(body);
 
         LinearLayout c3 = card(body, "3. Tujuan");
         List<String> labels = new ArrayList<>();
@@ -233,6 +332,82 @@ public class MainActivity extends Activity {
         if (draft != null) screenDraft(body);
     }
 
+    /** Kotak peringatan; yang serius berwarna merah dan ditebalkan. */
+    private TextView warningBox(String message, boolean serious) {
+        TextView t = text((serious ? "⚠ " : "• ") + message, serious ? 15 : 14,
+                serious ? 0xFF9A2B00 : 0xFF7A4A00, serious);
+        t.setBackgroundColor(serious ? 0xFFF7E4DC : 0xFFFBF0DA);
+        t.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(4), 0, dp(4));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    /**
+     * Putusan pasangan video dan metadata, selalu terlihat.
+     *
+     * Pengguna boleh tetap lanjut dengan pasangan yang tidak terbukti, karena
+     * berkas lama memang sering tidak membawa identitas apa pun dan ia yang
+     * tahu isi tabletnya. Tapi jalannya lewat penegasan yang menyebut berkas
+     * dan kreditnya, bukan lewat tombol antar yang kebetulan tertekan.
+     */
+    private void screenPairing(LinearLayout body) {
+        LinearLayout c = card(body, "Pasangan video dan metadata");
+        if (videoUri == null) {
+            c.addView(text("Metadata sudah ada, videonya belum. Pilih folder hasilnya di "
+                    + "langkah 1 supaya pasangannya sekalian terbukti.", 14, LEMBUT, false));
+            return;
+        }
+        Pairing.Result r = pair();
+        if (r == null) return;
+        TextView head = text((r.cocok() ? "✓ " : "⚠ ") + r.headline(), 15,
+                r.cocok() ? HIJAU : 0xFF9A2B00, true);
+        head.setBackgroundColor(r.cocok() ? 0xFFE2EFE9 : 0xFFF7E4DC);
+        head.setPadding(dp(12), dp(10), dp(12), dp(10));
+        c.addView(head);
+        for (String reason : r.reasons) c.addView(text("• " + reason, 14, TEKS, false));
+        c.addView(text("Video: " + videoName
+                + (videoFolderName.isEmpty() ? "" : "\nFolder video: " + videoFolderName)
+                + "\nMetadata: " + metadataName
+                + (metadata.sourceUrl.isEmpty() ? "\nKredit sumber: tidak ada di metadata"
+                        : "\nKredit sumber: " + metadata.sourceUrl), 14, LEMBUT, false));
+        if (r.cocok()) return;
+        if (pairConfirmed) {
+            c.addView(text("Kamu sudah menegaskan sendiri bahwa ini pasangannya, jadi "
+                    + "pengantaran dibuka. Penegasan ini gugur sendiri kalau video atau "
+                    + "metadatanya kamu ganti.", 14, TEKS, true));
+            c.addView(button("Batalkan penegasan itu", v -> { pairConfirmed = false; render(); }, false));
+            return;
+        }
+        c.addView(button("Pilih folder hasil supaya pasangannya terbukti", v -> pickFolder(), true));
+        c.addView(button("Saya sudah periksa sendiri — ini memang pasangannya",
+                v -> confirmPairing(r), false));
+    }
+
+    private void confirmPairing(Pairing.Result r) {
+        new AlertDialog.Builder(this)
+                .setTitle("Tegaskan sendiri?")
+                .setMessage(r.explanation()
+                        + "\n\nKalau ternyata salah pasangan, yang terunggah adalah video ini "
+                        + "dengan judul, deskripsi, dan kredit sumber video lain."
+                        + "\n\nVideo: " + videoName
+                        + "\nMetadata: " + metadataName
+                        + (metadata.sourceUrl.isEmpty() ? ""
+                                : "\nKredit sumber: " + metadata.sourceUrl)
+                        + "\n\nLanjutkan hanya kalau kamu memang sudah memeriksa keduanya.")
+                .setPositiveButton("Ya, saya tegaskan", (d, w) -> {
+                    pairConfirmed = true;
+                    lastStatusOk = true;
+                    lastStatus = "Pasangannya kamu tegaskan sendiri. TerUpload tetap "
+                            + "mencatat bahwa pasangannya tidak terbukti dari berkasnya.";
+                    render();
+                })
+                .setNegativeButton("Belum, saya perbaiki dulu", null)
+                .show();
+    }
+
     private void buildDraft() {
         syncEdits();
         final Store.AccountSlot slot = currentSlot();
@@ -252,8 +427,13 @@ public class MainActivity extends Activity {
                         : TextComposer.fromMetadata(md, target, slot),
                 result -> {
                     draft = (TextComposer.Draft) result;
-                    lastStatusOk = true;
-                    lastStatus = "Teks untuk " + target.label + " sudah jadi. Periksa dan edit di langkah 4.";
+                    draftFromMetadata = !manual;
+                    Pairing.Result r = manual ? null : pair();
+                    boolean terhalang = r != null && r.blocksDelivery(pairConfirmed);
+                    lastStatusOk = !terhalang;
+                    lastStatus = "Teks untuk " + target.label + " sudah jadi. Periksa dan edit di langkah 4."
+                            + (terhalang ? " Pasangan video dan metadatanya belum beres, jadi "
+                                    + "videonya belum bisa diantar — lihat kartu pasangan di atas." : "");
                     render();
                 },
                 error -> { lastStatusOk = false; lastStatus = error; render(); });
@@ -321,6 +501,34 @@ public class MainActivity extends Activity {
     private void share() {
         syncEdits();
         if (videoUri == null) { toast("Pilih videonya dulu di langkah 1."); return; }
+        if (draftFromMetadata) {
+            Pairing.Result r = pair();
+            if (r != null && r.blocksDelivery(pairConfirmed)) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Pasangannya belum beres")
+                        .setMessage(r.explanation()
+                                + "\n\nTerUpload tidak mengantar video ini sebelum pasangannya "
+                                + "kamu perbaiki, atau kamu tegaskan sendiri di kartu "
+                                + "\"Pasangan video dan metadata\". Teksnya tetap bisa disalin.")
+                        .setPositiveButton("Saya periksa dulu", null)
+                        .show();
+                return;
+            }
+        }
+        if (VideoFormat.needsDeliveryConfirmation(videoName)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Format videonya perlu kamu tahu")
+                    .setMessage(VideoFormat.deliveryWarning(videoName)
+                            + "\n\nBerkas: " + videoName)
+                    .setPositiveButton("Tetap antar berkas ini", (d, w) -> checkThenShare())
+                    .setNegativeButton("Batalkan, saya cari MP4-nya", null)
+                    .show();
+            return;
+        }
+        checkThenShare();
+    }
+
+    private void checkThenShare() {
         final Uri uri = videoUri;
         runWithLoading("Memeriksa berkas video sebelum diantar",
                 progress -> {
@@ -342,28 +550,53 @@ public class MainActivity extends Activity {
                 error -> { lastStatusOk = false; lastStatus = error; render(); });
     }
 
+    /**
+     * Kirim share intent, dan catat hanya sejauh yang benar-benar diketahui.
+     *
+     * startActivity yang tidak melempar kesalahan membuktikan sistem Android
+     * menerima kirimannya. Ia tidak membuktikan aplikasi tujuan membuka,
+     * menerima wadah atau codec-nya, apalagi mengunggahnya — dan pemilih
+     * bagikan bahkan tidak memberi tahu aplikasi mana yang dipilih, atau
+     * apakah pengguna membatalkannya.
+     */
     private void launchShare() {
         Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("video/*");
+        String type = null;
+        try { type = getContentResolver().getType(videoUri); } catch (Exception ignored) {}
+        if (type == null || !type.startsWith("video/") || type.equals("video/*"))
+            type = VideoFormat.mimeType(videoName);
+        i.setType(type);
         i.putExtra(Intent.EXTRA_STREAM, videoUri);
         i.putExtra(Intent.EXTRA_TEXT, draft.captionText());
         if (!draft.title.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, draft.title);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         String pkg = installedPackage(draft.platform);
         try {
+            String note;
             if (pkg != null) {
                 i.setPackage(pkg);
                 startActivity(i);
+                note = "Intent antar dikirim ke " + draft.platform.label + " (" + pkg
+                        + ") dan sistem Android menerimanya tanpa kesalahan. TerUpload "
+                        + "tidak tahu apakah " + draft.platform.label + " membuka atau "
+                        + "menerima berkasnya.";
             } else {
                 startActivity(Intent.createChooser(i, "Bagikan video ke…"));
+                note = "Pemilih bagikan Android ditampilkan karena aplikasi "
+                        + draft.platform.label + " belum terpasang. TerUpload tidak tahu "
+                        + "aplikasi mana yang kamu pilih, atau apakah kamu membatalkannya.";
             }
-            recordHistory(Store.Status.DIBUKA);
+            Pairing.Result r = draftFromMetadata ? pair() : null;
+            if (r != null && !r.cocok())
+                note += " Pasangan video dan metadatanya tidak terbukti dari berkasnya; "
+                        + "kamu yang menegaskan sendiri.";
+            recordHistory(Store.Status.DIBUKA, note);
             lastStatusOk = true;
-            lastStatus = "Video sudah diantar ke " + draft.platform.label
-                    + ". Tempel isianmu di sana, lalu tandai hasilnya di Riwayat.";
+            lastStatus = note + " Tempel isianmu di sana, lalu tandai hasilnya di Riwayat.";
+            render();
         } catch (Exception e) {
             lastStatusOk = false;
-            lastStatus = "Aplikasi tujuan menolak kirimannya: " + e.getMessage()
+            lastStatus = "Sistem Android menolak kiriman antarnya: " + e.getMessage()
                     + ". Coba tombol bagikan dari pengelola berkas; teksnya tetap bisa disalin dari sini.";
             render();
         }
@@ -394,14 +627,16 @@ public class MainActivity extends Activity {
         toast("Panel salin tampil. Geser kepalanya kalau menghalangi, tutup dengan tombol ×.");
     }
 
-    private void recordHistory(Store.Status status) {
+    private void recordHistory(Store.Status status) { recordHistory(status, ""); }
+
+    private void recordHistory(Store.Status status, String note) {
         syncEdits();
         if (draft == null) return;
         Store.AccountSlot slot = currentSlot();
         store.addHistory(videoName.isEmpty() ? "(video belum dipilih)" : videoName,
                 videoUri == null ? "" : videoUri.toString(), draft.platform,
                 slot == null ? "" : slot.display(),
-                draft.title, draft.sourceUrl, status);
+                draft.title, draft.sourceUrl, status, note);
         save();
     }
 
@@ -504,8 +739,10 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ //
 
     private void screenRiwayat(LinearLayout body) {
-        body.addView(text("\"Dibuka di aplikasi tujuan\" adalah sejauh yang TerUpload tahu sendiri. "
-                + "\"Sudah diunggah\" hanya muncul kalau kamu yang menandainya.", 14, LEMBUT, false));
+        body.addView(text("\"Antar terkirim ke sistem\" adalah sejauh yang TerUpload tahu "
+                + "sendiri: Android menerima kirimannya, tapi aplikasi tujuan tidak pernah "
+                + "melapor balik apakah ia menerima videonya. \"Sudah diunggah\" hanya "
+                + "muncul kalau kamu yang menandainya.", 14, LEMBUT, false));
         if (store.history.isEmpty()) {
             body.addView(text("Belum ada persiapan tersimpan.", 16, TEKS, false));
             return;
@@ -518,6 +755,7 @@ public class MainActivity extends Activity {
             c.addView(text("Status: " + h.status.label
                     + (h.failReason.isEmpty() ? "" : " — " + h.failReason), 15,
                     h.status == Store.Status.GAGAL ? 0xFF9A2B00 : TEKS, true));
+            if (!h.note.isEmpty()) c.addView(text(h.note, 13, LEMBUT, false));
             if (!h.sourceUrl.isEmpty()) c.addView(text("Video asli: " + h.sourceUrl, 13, LEMBUT, false));
             c.addView(button("Tandai sudah diunggah", v -> {
                 store.mark(h.id, Store.Status.SUDAH, ""); save(); render();
@@ -551,6 +789,182 @@ public class MainActivity extends Activity {
         startActivityForResult(i, code);
     }
 
+    /**
+     * Pemilih folder resmi Android. TerUpload hanya mendapat izin baca untuk
+     * folder yang dipilih pengguna sendiri — tidak ada izin penyimpanan luas,
+     * dan tidak ada penebakan lokasi berkas.
+     */
+    private void pickFolder() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(i, PICK_FOLDER);
+    }
+
+    /** Isi satu folder hasil: namanya, dan berkas-berkasnya menurut nama. */
+    private static final class FolderListing {
+        String folderName = "";
+        final Map<String, Uri> files = new LinkedHashMap<>();
+        List<String> names() { return new ArrayList<>(files.keySet()); }
+    }
+
+    private FolderListing listFolder(Uri tree) throws Exception {
+        FolderListing out = new FolderListing();
+        String treeId = DocumentsContract.getTreeDocumentId(tree);
+        out.folderName = documentName(DocumentsContract.buildDocumentUriUsingTree(tree, treeId));
+        if (out.folderName.isEmpty()) out.folderName = lastSegment(treeId);
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId);
+        String[] cols = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try (Cursor c = getContentResolver().query(children, cols, null, null, null)) {
+            if (c == null) throw new IllegalArgumentException(
+                    "Foldernya tidak bisa dibaca. Pilih ulang folder hasilnya.");
+            while (c.moveToNext()) {
+                String id = c.getString(0), name = c.getString(1), mime = c.getString(2);
+                if (id == null || name == null) continue;
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) continue;
+                out.files.put(name, DocumentsContract.buildDocumentUriUsingTree(tree, id));
+            }
+        }
+        return out;
+    }
+
+    private String documentName(Uri u) {
+        try (Cursor c = getContentResolver().query(u,
+                new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    private static String lastSegment(String documentId) {
+        if (documentId == null) return "";
+        String path = documentId.contains(":")
+                ? documentId.substring(documentId.indexOf(':') + 1) : documentId;
+        int slash = path.lastIndexOf('/');
+        return slash >= 0 ? path.substring(slash + 1) : path;
+    }
+
+    /**
+     * Folder asal sebuah berkas pilihan terpisah, bila Android memberitahukannya.
+     *
+     * Penyedia berkas bawaan menulis jalurnya di id dokumen
+     * ("primary:Download/Kisah Yusuf [id]/film.mp4"), dan nama folder itu
+     * bukti nyata untuk mencocokkan pasangan. Penyedia lain sering hanya
+     * memberi nomor; kalau begitu jawabannya kosong, bukan tebakan.
+     */
+    private String parentFolderName(Uri u) {
+        try {
+            if (u == null || !DocumentsContract.isDocumentUri(this, u)) return "";
+            String id = DocumentsContract.getDocumentId(u);
+            if (id == null || !id.contains(":")) return "";
+            String path = id.substring(id.indexOf(':') + 1);
+            String[] parts = path.split("/");
+            return parts.length >= 2 ? parts[parts.length - 2] : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void onFolderPicked(Uri tree) {
+        syncEdits();
+        runWithLoading("Membaca isi folder hasil",
+                progress -> listFolder(tree),
+                hasil -> {
+                    FolderListing listing = (FolderListing) hasil;
+                    List<String> candidates = ResultFolder.metadataCandidates(listing.names());
+                    List<String> videos = ResultFolder.videos(listing.names());
+                    if (candidates.isEmpty() || videos.isEmpty()) {
+                        lastStatusOk = false;
+                        lastStatus = "Folder \"" + listing.folderName + "\" "
+                                + (candidates.isEmpty()
+                                        ? "tidak berisi metadata (*.metadata.json)"
+                                        : "tidak berisi video")
+                                + ". Isinya " + listing.files.size() + " berkas"
+                                + (videos.isEmpty() ? "" : ", videonya " + String.join(", ", videos))
+                                + ". Pilihan lamamu tidak diubah; pilih folder hasil "
+                                + "TermuxTube atau TerClipper, atau pakai berkas satu-satu.";
+                        render();
+                        return;
+                    }
+                    if (candidates.size() == 1) {
+                        loadFolderMetadata(listing, candidates.get(0));
+                        return;
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle("Metadata mana di folder ini?")
+                            .setItems(candidates.toArray(new String[0]),
+                                    (d, w) -> loadFolderMetadata(listing, candidates.get(w)))
+                            .setNegativeButton("Batal", null)
+                            .show();
+                },
+                error -> { lastStatusOk = false; lastStatus = error; render(); });
+    }
+
+    private void loadFolderMetadata(FolderListing listing, String metadataFile) {
+        runWithLoading("Membaca " + metadataFile,
+                progress -> Metadata.parse(readText(listing.files.get(metadataFile), 2_000_000, progress)),
+                hasil -> {
+                    Metadata md = (Metadata) hasil;
+                    List<String> videos = ResultFolder.videos(listing.names());
+                    String chosen = ResultFolder.chooseVideo(md, videos);
+                    if (chosen != null) {
+                        finishFolder(listing, metadataFile, md, chosen);
+                        return;
+                    }
+                    // Lebih dari satu kemungkinan dan metadata tidak menunjuk
+                    // berkasnya: pengguna yang memilih, bukan urutan Android.
+                    String[] labels = new String[videos.size()];
+                    for (int i = 0; i < videos.size(); i++) {
+                        String n = videos.get(i);
+                        labels[i] = n + (VideoFormat.needsDeliveryConfirmation(n)
+                                ? "  — kemungkinan ditolak platform"
+                                : "  — MP4, paling aman");
+                    }
+                    new AlertDialog.Builder(this)
+                            // AlertDialog tidak menampilkan pesan bersama daftar,
+                            // jadi sebabnya ikut di judulnya.
+                            .setTitle("Video mana? Metadata tidak menunjuk berkasnya, "
+                                    + "foldernya berisi " + videos.size() + " video")
+                            .setItems(labels, (d, w) ->
+                                    finishFolder(listing, metadataFile, md, videos.get(w)))
+                            .setNegativeButton("Batal", null)
+                            .show();
+                },
+                error -> { lastStatusOk = false; lastStatus = error; render(); });
+    }
+
+    private void finishFolder(FolderListing listing, String metadataFile, Metadata md, String video) {
+        videoUri = listing.files.get(video);
+        videoName = video;
+        videoFolderName = listing.folderName;
+        videoFromFolder = true;
+        videosInFolder = ResultFolder.videos(listing.names()).size();
+        metadata = md;
+        metadataName = metadataFile;
+        metadataFolderName = listing.folderName;
+        pairConfirmed = false;
+        draft = null;
+        draftFromMetadata = false;
+        subtitleKeywords = "";
+        folderSubtitleName = "";
+        folderSubtitleUri = null;
+        String sub = ResultFolder.chooseSubtitle(md, listing.names());
+        if (sub != null) {
+            folderSubtitleName = sub;
+            folderSubtitleUri = listing.files.get(sub);
+        }
+        Pairing.Result r = pair();
+        lastStatusOk = r != null && r.cocok();
+        lastStatus = "Folder hasil terbaca: " + video + " dan " + metadataFile + ", "
+                + md.titles.size() + " calon judul"
+                + (sub == null ? "" : ", subtitle " + sub) + ". "
+                + (r == null ? "" : r.headline())
+                + (md.creditWarning.isEmpty() ? "" : " Kredit sumbernya hilang — lihat langkah 2.");
+        render();
+    }
+
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
         if (result != RESULT_OK || data == null || data.getData() == null) return;
@@ -558,9 +972,13 @@ public class MainActivity extends Activity {
         try {
             getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } catch (Exception ignored) { /* berkas sementara tetap bisa dipakai sesi ini */ }
-        if (code == PICK_VIDEO) {
-            videoUri = u; videoName = displayName(u);
-            lastStatusOk = true; lastStatus = "Video dipilih: " + videoName;
+        if (code == PICK_FOLDER) {
+            onFolderPicked(u);
+        } else if (code == PICK_VIDEO) {
+            syncEdits();
+            String note = adoptVideo(u, displayName(u), parentFolderName(u));
+            lastStatusOk = true;
+            lastStatus = "Video dipilih: " + videoName + "." + note;
             render();
         } else if (code == PICK_METADATA) {
             syncEdits();
@@ -569,32 +987,53 @@ public class MainActivity extends Activity {
                     hasil -> {
                         metadata = (Metadata) hasil;
                         metadataName = displayName(u);
+                        metadataFolderName = parentFolderName(u);
+                        // Metadata ini datang sendiri, jadi video yang sudah
+                        // dipilih tidak lagi "dari folder yang sama" hanya
+                        // karena dulu pernah begitu dengan metadata lain.
+                        videoFromFolder = false;
+                        videosInFolder = -1;
+                        folderSubtitleUri = null;
+                        folderSubtitleName = "";
+                        pairConfirmed = false;
                         draft = null;
-                        lastStatusOk = true;
+                        draftFromMetadata = false;
+                        Pairing.Result r = pair();
+                        lastStatusOk = r == null || r.cocok();
                         lastStatus = "Metadata terbaca: " + metadata.titles.size()
-                                + " calon judul. Lanjut ke langkah 3.";
+                                + " calon judul. "
+                                + (r == null ? "Pilih videonya di langkah 1."
+                                             : r.headline())
+                                + (metadata.creditWarning.isEmpty() ? ""
+                                        : " Kredit sumbernya hilang — lihat langkah 2.");
                         render();
                     },
                     error -> { lastStatusOk = false; lastStatus = error; render(); });
         } else if (code == PICK_SUBTITLE) {
-            syncEdits();
-            runWithLoading("Membaca subtitle dan mencari kata yang sering muncul",
-                    progress -> String.join(", ", TextComposer.topKeywords(
-                            TextComposer.subtitleText(readText(u, 4_000_000, progress)), 10)),
-                    hasil -> {
-                        subtitleKeywords = (String) hasil;
-                        if (subtitleKeywords.isEmpty()) {
-                            lastStatusOk = false;
-                            lastStatus = "Tidak ada dialog yang terbaca dari berkas itu.";
-                        } else {
-                            if (manualKeywords.isEmpty()) manualKeywords = subtitleKeywords;
-                            lastStatusOk = true;
-                            lastStatus = "Subtitle terbaca. Kata kuncinya sudah kusiapkan di langkah 2.";
-                        }
-                        render();
-                    },
-                    error -> { lastStatusOk = false; lastStatus = error; render(); });
+            readSubtitle(u);
         }
+    }
+
+    private void readSubtitle(Uri u) {
+        syncEdits();
+        runWithLoading("Membaca subtitle dan mencari kata yang sering muncul",
+                progress -> String.join(", ", TextComposer.topKeywords(
+                        TextComposer.subtitleText(readText(u, 4_000_000, progress)), 10)),
+                hasil -> {
+                    subtitleKeywords = (String) hasil;
+                    if (subtitleKeywords.isEmpty()) {
+                        lastStatusOk = false;
+                        lastStatus = "Tidak ada dialog yang terbaca dari berkas itu. "
+                                + "TerUpload membaca SRT, VTT, dan ASS/SSA; kalau berkasnya "
+                                + "salah satu dari itu, mungkin dialognya memang kosong.";
+                    } else {
+                        if (manualKeywords.isEmpty()) manualKeywords = subtitleKeywords;
+                        lastStatusOk = true;
+                        lastStatus = "Subtitle terbaca. Kata kuncinya sudah kusiapkan di langkah 2.";
+                    }
+                    render();
+                },
+                error -> { lastStatusOk = false; lastStatus = error; render(); });
     }
     /** Kemajuan nyata: persen hanya dikirim kalau ukuran berkasnya memang diketahui. */
     interface Progress { void bytes(long done, long total); }

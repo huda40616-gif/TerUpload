@@ -167,15 +167,84 @@ public final class TextComposer {
             "sangat","lebih","paling","sekali","saja","hanya","semua","setiap","apa","siapa","mengapa",
             "bagaimana","kapan","mana","begitu","beginilah","oh","ya","yah","hei","ayo","mari","tolong"));
 
-    /** Teks dialog dari .srt/.txt, tanpa nomor urut dan timestamp. */
+    /**
+     * Teks dialog dari subtitle, tanpa nomor urut, timestamp, atau kepala gaya.
+     *
+     * SRT, VTT, dan ASS/SSA ditangani masing-masing, karena ketiganya memang
+     * berbeda bentuk. ASS dulu lewat jalur SRT, dan akibatnya kepala gayanya
+     * ("Script Info", nama font, "V4+ Styles") serta kata "Dialogue" di
+     * setiap baris ikut terhitung sebagai kata dialog — kata kunci yang
+     * paling sering muncul pun jadi "dialogue", bukan isi filmnya.
+     */
     public static String subtitleText(String raw) {
         if (raw == null) return "";
+        String text = raw.startsWith("\uFEFF") ? raw.substring(1) : raw;
+        text = text.replace("\r\n", "\n").replace('\r', '\n');
+        if (looksLikeAss(text)) return assText(text);
         StringBuilder b = new StringBuilder();
-        for (String line : raw.replace("\r\n", "\n").split("\n")) {
+        boolean inNote = false;
+        for (String line : text.split("\n")) {
             String t = line.trim();
-            if (t.isEmpty() || t.matches("\\d+") || t.contains("-->") || t.startsWith("WEBVTT")) continue;
+            if (t.isEmpty()) { inNote = false; continue; }
+            if (inNote) continue;                       // blok NOTE VTT bukan dialog
+            if (t.equals("NOTE") || t.startsWith("NOTE ") || t.startsWith("NOTE\t")) {
+                inNote = true; continue;
+            }
+            if (t.matches("\\d+") || t.contains("-->") || t.startsWith("WEBVTT")
+                    || t.startsWith("STYLE") || t.startsWith("REGION")) continue;
             t = t.replaceAll("<[^>]+>", "").replaceAll("\\{\\\\[^}]+}", "").trim();
             if (!t.isEmpty()) { if (b.length() > 0) b.append(' '); b.append(t); }
+        }
+        return b.toString();
+    }
+
+    private static boolean looksLikeAss(String text) {
+        for (String line : text.split("\n", 60)) {
+            String t = line.trim();
+            if (t.equalsIgnoreCase("[Script Info]") || t.equalsIgnoreCase("[Events]")
+                    || t.equalsIgnoreCase("[V4+ Styles]") || t.equalsIgnoreCase("[V4 Styles]"))
+                return true;
+            if (t.startsWith("Dialogue:") || t.startsWith("Dialogue :")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Dialog dari ASS/SSA: hanya baris Dialogue di bagian [Events].
+     *
+     * Kolom teksnya dicari dari baris Format: berkasnya sendiri, bukan
+     * diasumsikan, karena urutan kolom boleh berbeda dan SSA lama punya
+     * jumlah kolom lain. Teksnya sendiri boleh memuat koma, jadi pemisahannya
+     * berhenti di kolom teks. Tag gaya {\\...}, pemecah baris \\N, dan
+     * spasi keras \\h dibuang; baris Comment bukan dialog.
+     */
+    private static String assText(String text) {
+        StringBuilder b = new StringBuilder();
+        // Berkas yang tidak menulis kepala [Events] sama sekali tetap dibaca
+        // baris Dialogue-nya; yang menuliskannya dihormati batas bagiannya.
+        boolean inEvents = !text.toLowerCase(Locale.ROOT).contains("[events]");
+        int textIndex = 9;   // bawaan ASS, dipakai hanya bila Format: tidak ada
+        for (String line : text.split("\n")) {
+            String t = line.trim();
+            if (t.startsWith("[") && t.endsWith("]")) {
+                inEvents = t.equalsIgnoreCase("[Events]");
+                continue;
+            }
+            if (!inEvents) continue;
+            if (t.regionMatches(true, 0, "Format:", 0, 7)) {
+                String[] cols = t.substring(7).split(",");
+                for (int i = 0; i < cols.length; i++)
+                    if (cols[i].trim().equalsIgnoreCase("Text")) textIndex = i;
+                continue;
+            }
+            if (!t.regionMatches(true, 0, "Dialogue:", 0, 9)) continue;
+            String[] parts = t.substring(9).split(",", textIndex + 1);
+            if (parts.length <= textIndex) continue;    // baris rusak, bukan dialog
+            String said = parts[textIndex]
+                    .replaceAll("\\{[^}]*\\}", " ")
+                    .replace("\\N", " ").replace("\\n", " ").replace("\\h", " ")
+                    .replaceAll("\\s+", " ").trim();
+            if (!said.isEmpty()) { if (b.length() > 0) b.append(' '); b.append(said); }
         }
         return b.toString();
     }
